@@ -213,16 +213,20 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 
 // enforceWorkspaceLabel sets the label of the Workspace on the given CrownJob, with a metadata patch that is refused if
 // the CrownJob changed since it was read. The Workspace is that of the Template of the Instance: a tenant can change the
-// labels of an Instance. The label is removed if there is no such Instance or Template: the job will be refused.
+// labels of an Instance. If there is no such Instance or Template, a new CrownJob loses the label, which only its tenant
+// can have set. One that was already waiting keeps it, so that the managers see how the job ended.
 func (r *Reconciler) enforceWorkspaceLabel(ctx context.Context, crownJob *clv1alpha2.CrownJob) error {
 	var instance clv1alpha2.Instance
 	var template clv1alpha2.Template
-	if found, err := r.read(ctx, client.ObjectKey{Namespace: crownJob.Namespace, Name: crownJob.Spec.Instance}, &instance); err != nil {
+	found, err := r.read(ctx, client.ObjectKey{Namespace: crownJob.Namespace, Name: crownJob.Spec.Instance}, &instance)
+	if err == nil && found {
+		found, err = r.read(ctx, forge.NamespacedNameFromGenericRef(instance.Spec.Template), &template)
+	}
+	if err != nil {
 		return err
-	} else if found {
-		if _, err := r.read(ctx, forge.NamespacedNameFromGenericRef(instance.Spec.Template), &template); err != nil {
-			return err
-		}
+	}
+	if !found && crownJob.Status.Phase != "" {
+		return nil
 	}
 
 	labels, updated := forge.CrownJobLabels(crownJob.Labels, &template)

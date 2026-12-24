@@ -878,7 +878,7 @@ Known limits of the waiting reasons, fixed by the follow-up pull request on queu
 
 ### The jobs of a Workspace
 
-The CrownJobs are in the namespaces of their users. To find those of a Workspace, the controller sets the label `crownlabs.polito.it/workspace` on each one, with the Workspace of the Template of its Instance. The label is set before the checks, so that a job that is refused has it too. If the user set another value, it is corrected; if the Instance or its Template do not exist, it is removed.
+The CrownJobs are in the namespaces of their users. To find those of a Workspace, the controller sets the label `crownlabs.polito.it/workspace` on each one, with the Workspace of the Template of its Instance. The label is set before the checks, so that a job that is refused has it too. If the user set another value, it is corrected; on a new job whose Instance or Template does not exist, it is removed. A job that waits keeps it if its Instance is deleted.
 
 The managers of a Workspace see its jobs in the dashboard (Active, Managed, "Job queue"), and can cancel or delete them. With `kubectl`:
 

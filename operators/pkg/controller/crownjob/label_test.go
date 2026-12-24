@@ -16,6 +16,7 @@ package crownjob_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"time"
@@ -121,6 +122,45 @@ var _ = Describe("The label of the Workspace on the CrownJobs", func() {
 		reconcileCrownJob(cj)
 		Expect(labelsOf(cj)).To(HaveKeyWithValue(label, workspaceName))
 		Expect(crownJobStatus(cj).Reason).To(Equal(crownjob.ReasonInQueue))
+	})
+
+	DescribeTable("Keeping it on a job that waits, when the Workspace can be read no more",
+		func(name string, gone func(name string) client.Object) {
+			createTemplate("tpl-"+name, workspaceName, &clv1alpha2.TemplateJob{EnvironmentName: envName, Editable: true}, 1, 50)
+			createInstance(tenantNamespace, "inst-"+name, "tpl-"+name, tenantName, false)
+			cj := newCrownJob("inst-"+name, sh, "")
+			reconcileCrownJob(cj)
+			Expect(crownJobStatus(cj).Reason).To(Equal(crownjob.ReasonInstanceNotReady))
+			Expect(labelsOf(cj)).To(HaveKeyWithValue(label, workspaceName))
+
+			Expect(k8sClient.Delete(ctx, gone(name))).To(Succeed())
+			reconcileCrownJob(cj)
+			Expect(crownJobStatus(cj).Reason).To(Equal(crownjob.ReasonCannotStart))
+			Expect(labelsOf(cj)).To(HaveKeyWithValue(label, workspaceName))
+		},
+		Entry("the Instance is deleted", "label-noinst", func(name string) client.Object {
+			return &clv1alpha2.Instance{ObjectMeta: metav1.ObjectMeta{Name: "inst-" + name, Namespace: tenantNamespace}}
+		}),
+		Entry("the Template is deleted", "label-notpl", func(name string) client.Object {
+			return &clv1alpha2.Template{ObjectMeta: metav1.ObjectMeta{Name: "tpl-" + name, Namespace: workspaceNamespace}}
+		}),
+	)
+
+	It("Should fail, and change nothing, when the Instance cannot be read", func() {
+		cj := labeledCrownJob("inst", map[string]string{label: prioWorkspace})
+		reconciler := crownJobReconciler
+		reconciler.APIReader = interceptor.NewClient(fakeWatchClient{k8sClient}, interceptor.Funcs{
+			Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+				if _, ok := obj.(*clv1alpha2.Instance); ok {
+					return errors.New("no answer")
+				}
+				return c.Get(ctx, key, obj, opts...)
+			},
+		})
+		_, err := reconciler.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cj)})
+		Expect(err).To(MatchError(ContainSubstring("no answer")))
+		Expect(labelsOf(cj)).To(Equal(map[string]string{label: prioWorkspace}))
+		Expect(crownJobStatus(cj).Phase).To(BeEmpty())
 	})
 
 	It("Should try again, before any other step, when the CrownJob changes while it is labeled", func() {
