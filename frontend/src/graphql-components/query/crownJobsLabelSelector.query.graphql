@@ -1,0 +1,29 @@
+# The CrownJobs of some workspaces, whoever runs them: the operator labels each
+# one with its workspace.
+query crownJobsLabelSelector($labels: String) {
+  crownJobList: itPolitoCrownlabsV1alpha2CrownJobList(labelSelector: $labels) {
+    crownJobs: items {
+      metadata {
+        name
+        namespace
+        labels
+        creationTimestamp
+        deletionTimestamp
+      }
+      spec {
+        instance
+        prettyName
+        args
+        maxRunTime
+      }
+      status {
+        phase
+        reason
+        message
+        queuePosition
+        deadline
+        runFolder
+      }
+    }
+  }
+}

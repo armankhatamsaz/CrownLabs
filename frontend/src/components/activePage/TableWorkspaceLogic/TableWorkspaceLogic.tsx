@@ -17,6 +17,7 @@ import {
   getWorkspacesMapped,
 } from '../../../utilsLogic';
 import TableWorkspace from '../TableWorkspace/TableWorkspace';
+import { useWorkspaceJobs } from '../TableWorkspace/WorkspaceJobs';
 import { TenantContext } from '../../../contexts/TenantContext';
 import { createInstanceUpdateQuery } from '../../../utils/instanceSubscriptionHandler';
 
@@ -117,6 +118,8 @@ const TableWorkspaceLogic: FC<ITableWorkspaceLogicProps> = ({ ...props }) => {
     [instList],
   );
 
+  const { jobs, refetchJobs } = useWorkspaceJobs(workspaces, instancesMapped);
+
   const workspacesMapped = useMemo(() => {
     const instancesFiltered = instancesMapped.filter(
       instance =>
@@ -137,6 +140,8 @@ const TableWorkspaceLogic: FC<ITableWorkspaceLogicProps> = ({ ...props }) => {
     <TableWorkspace
       instances={instancesMapped}
       workspaces={workspacesMapped}
+      jobs={jobs}
+      refetchJobs={refetchJobs}
       collapseAll={collapseAll}
       expandAll={expandAll}
       setCollapseAll={setCollapseAll}

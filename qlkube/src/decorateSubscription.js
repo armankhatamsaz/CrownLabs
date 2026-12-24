@@ -134,6 +134,7 @@ function checkLabelSelector(subVar, payloadVar, ruid) {
 
 function overrideSubQueryList(queryName) {
   if (queryName.includes('Instance')) return 'listCrownlabsPolitoItV1alpha2NamespacedInstance';
+  if (queryName.includes('CrownJob')) return 'listCrownlabsPolitoItV1alpha2NamespacedCrownJob';
   return queryName;
 }
 

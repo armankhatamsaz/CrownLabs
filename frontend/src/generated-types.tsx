@@ -5694,6 +5694,13 @@ export type CrownJobsQueryVariables = Exact<{
 
 export type CrownJobsQuery = { __typename?: 'Query', crownJobList?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJobList', crownJobs: Array<{ __typename?: 'ItPolitoCrownlabsV1alpha2CrownJob', metadata?: { __typename?: 'IoK8sApimachineryPkgApisMetaV1ObjectMeta', name?: string | null, namespace?: string | null, creationTimestamp?: string | null, deletionTimestamp?: string | null } | null, spec: { __typename?: 'CrownJobSpec', instance: string, prettyName?: string | null, args?: Array<string | null> | null, maxRunTime?: string | null }, status?: { __typename?: 'CrownJobStatus', phase?: CrownJobStatusPhase | null, reason?: string | null, message?: string | null, queuePosition?: number | null, deadline?: string | null, runFolder?: string | null } | null } | null> } | null };
 
+export type CrownJobsLabelSelectorQueryVariables = Exact<{
+  labels?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CrownJobsLabelSelectorQuery = { __typename?: 'Query', crownJobList?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJobList', crownJobs: Array<{ __typename?: 'ItPolitoCrownlabsV1alpha2CrownJob', metadata?: { __typename?: 'IoK8sApimachineryPkgApisMetaV1ObjectMeta', name?: string | null, namespace?: string | null, labels?: any | null, creationTimestamp?: string | null, deletionTimestamp?: string | null } | null, spec: { __typename?: 'CrownJobSpec', instance: string, prettyName?: string | null, args?: Array<string | null> | null, maxRunTime?: string | null }, status?: { __typename?: 'CrownJobStatus', phase?: CrownJobStatusPhase | null, reason?: string | null, message?: string | null, queuePosition?: number | null, deadline?: string | null, runFolder?: string | null } | null } | null> } | null };
+
 export type ImageListQueryVariables = Exact<{
   name: Scalars['String']['input'];
 }>;
@@ -5797,6 +5804,13 @@ export type UpdatedCrownJobsSubscriptionVariables = Exact<{
 
 
 export type UpdatedCrownJobsSubscription = { __typename?: 'Subscription', updatedCrownJob?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJobUpdate', updateType?: UpdateType | null, crownJob?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJob', metadata?: { __typename?: 'IoK8sApimachineryPkgApisMetaV1ObjectMeta', name?: string | null, namespace?: string | null, creationTimestamp?: string | null, deletionTimestamp?: string | null } | null, spec: { __typename?: 'CrownJobSpec', instance: string, prettyName?: string | null, args?: Array<string | null> | null, maxRunTime?: string | null }, status?: { __typename?: 'CrownJobStatus', phase?: CrownJobStatusPhase | null, reason?: string | null, message?: string | null, queuePosition?: number | null, deadline?: string | null, runFolder?: string | null } | null } | null } | null };
+
+export type UpdatedCrownJobsLabelSelectorSubscriptionVariables = Exact<{
+  labels?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type UpdatedCrownJobsLabelSelectorSubscription = { __typename?: 'Subscription', updatedCrownJob?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJobUpdate', updateType?: UpdateType | null, crownJob?: { __typename?: 'ItPolitoCrownlabsV1alpha2CrownJob', metadata?: { __typename?: 'IoK8sApimachineryPkgApisMetaV1ObjectMeta', name?: string | null, namespace?: string | null, labels?: any | null, creationTimestamp?: string | null, deletionTimestamp?: string | null } | null, spec: { __typename?: 'CrownJobSpec', instance: string, prettyName?: string | null, args?: Array<string | null> | null, maxRunTime?: string | null }, status?: { __typename?: 'CrownJobStatus', phase?: CrownJobStatusPhase | null, reason?: string | null, message?: string | null, queuePosition?: number | null, deadline?: string | null, runFolder?: string | null } | null } | null } | null };
 
 export type UpdatedOwnedInstancesSubscriptionVariables = Exact<{
   tenantNamespace: Scalars['String']['input'];
@@ -7138,6 +7152,71 @@ export type CrownJobsQueryHookResult = ReturnType<typeof useCrownJobsQuery>;
 export type CrownJobsLazyQueryHookResult = ReturnType<typeof useCrownJobsLazyQuery>;
 export type CrownJobsSuspenseQueryHookResult = ReturnType<typeof useCrownJobsSuspenseQuery>;
 export type CrownJobsQueryResult = Apollo.QueryResult<CrownJobsQuery, CrownJobsQueryVariables>;
+export const CrownJobsLabelSelectorDocument = gql`
+    query crownJobsLabelSelector($labels: String) {
+  crownJobList: itPolitoCrownlabsV1alpha2CrownJobList(labelSelector: $labels) {
+    crownJobs: items {
+      metadata {
+        name
+        namespace
+        labels
+        creationTimestamp
+        deletionTimestamp
+      }
+      spec {
+        instance
+        prettyName
+        args
+        maxRunTime
+      }
+      status {
+        phase
+        reason
+        message
+        queuePosition
+        deadline
+        runFolder
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useCrownJobsLabelSelectorQuery__
+ *
+ * To run a query within a React component, call `useCrownJobsLabelSelectorQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCrownJobsLabelSelectorQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCrownJobsLabelSelectorQuery({
+ *   variables: {
+ *      labels: // value for 'labels'
+ *   },
+ * });
+ */
+export function useCrownJobsLabelSelectorQuery(baseOptions?: Apollo.QueryHookOptions<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>(CrownJobsLabelSelectorDocument, options);
+      }
+export function useCrownJobsLabelSelectorLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>(CrownJobsLabelSelectorDocument, options);
+        }
+// @ts-ignore
+export function useCrownJobsLabelSelectorSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>): Apollo.UseSuspenseQueryResult<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>;
+export function useCrownJobsLabelSelectorSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>): Apollo.UseSuspenseQueryResult<CrownJobsLabelSelectorQuery | undefined, CrownJobsLabelSelectorQueryVariables>;
+export function useCrownJobsLabelSelectorSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>(CrownJobsLabelSelectorDocument, options);
+        }
+export type CrownJobsLabelSelectorQueryHookResult = ReturnType<typeof useCrownJobsLabelSelectorQuery>;
+export type CrownJobsLabelSelectorLazyQueryHookResult = ReturnType<typeof useCrownJobsLabelSelectorLazyQuery>;
+export type CrownJobsLabelSelectorSuspenseQueryHookResult = ReturnType<typeof useCrownJobsLabelSelectorSuspenseQuery>;
+export type CrownJobsLabelSelectorQueryResult = Apollo.QueryResult<CrownJobsLabelSelectorQuery, CrownJobsLabelSelectorQueryVariables>;
 export const ImageListDocument = gql`
     query imageList($name: String!) {
   imageList: itPolitoCrownlabsV1alpha1ImageList(name: $name) {
@@ -8242,6 +8321,61 @@ export function useUpdatedCrownJobsSubscription(baseOptions: Apollo.Subscription
       }
 export type UpdatedCrownJobsSubscriptionHookResult = ReturnType<typeof useUpdatedCrownJobsSubscription>;
 export type UpdatedCrownJobsSubscriptionResult = Apollo.SubscriptionResult<UpdatedCrownJobsSubscription>;
+export const UpdatedCrownJobsLabelSelectorDocument = gql`
+    subscription updatedCrownJobsLabelSelector($labels: String) {
+  updatedCrownJob: itPolitoCrownlabsV1alpha2CrownJobLabelsUpdate(
+    labelSelector: $labels
+  ) {
+    updateType
+    crownJob: payload {
+      metadata {
+        name
+        namespace
+        labels
+        creationTimestamp
+        deletionTimestamp
+      }
+      spec {
+        instance
+        prettyName
+        args
+        maxRunTime
+      }
+      status {
+        phase
+        reason
+        message
+        queuePosition
+        deadline
+        runFolder
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useUpdatedCrownJobsLabelSelectorSubscription__
+ *
+ * To run a query within a React component, call `useUpdatedCrownJobsLabelSelectorSubscription` and pass it any options that fit your needs.
+ * When your component renders, `useUpdatedCrownJobsLabelSelectorSubscription` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the subscription, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUpdatedCrownJobsLabelSelectorSubscription({
+ *   variables: {
+ *      labels: // value for 'labels'
+ *   },
+ * });
+ */
+export function useUpdatedCrownJobsLabelSelectorSubscription(baseOptions?: Apollo.SubscriptionHookOptions<UpdatedCrownJobsLabelSelectorSubscription, UpdatedCrownJobsLabelSelectorSubscriptionVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useSubscription<UpdatedCrownJobsLabelSelectorSubscription, UpdatedCrownJobsLabelSelectorSubscriptionVariables>(UpdatedCrownJobsLabelSelectorDocument, options);
+      }
+export type UpdatedCrownJobsLabelSelectorSubscriptionHookResult = ReturnType<typeof useUpdatedCrownJobsLabelSelectorSubscription>;
+export type UpdatedCrownJobsLabelSelectorSubscriptionResult = Apollo.SubscriptionResult<UpdatedCrownJobsLabelSelectorSubscription>;
 export const UpdatedOwnedInstancesDocument = gql`
     subscription updatedOwnedInstances($tenantNamespace: String!, $instanceId: String) {
   updateInstance: itPolitoCrownlabsV1alpha2InstanceUpdate(

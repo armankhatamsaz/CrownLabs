@@ -8,11 +8,14 @@ import type { Instance, Workspace } from '../../../utils';
 import { SessionValue, StorageKeys } from '../../../utilsStorage';
 import TableTemplate from '../TableTemplate/TableTemplate';
 import TableWorkspaceRow from './TableWorkspaceRow';
+import type { WorkspaceJob } from './WorkspaceJobs';
 
 const expandedWS = new SessionValue(StorageKeys.Active_ID_WS, '');
 export interface ITableWorkspaceProps {
   instances: Array<Instance>;
   workspaces: Array<Workspace>;
+  jobs: Array<WorkspaceJob>;
+  refetchJobs: () => Promise<unknown>;
   collapseAll: boolean;
   expandAll: boolean;
   setCollapseAll: Dispatch<SetStateAction<boolean>>;
@@ -35,6 +38,8 @@ const TableWorkspace: FC<ITableWorkspaceProps> = ({ ...props }) => {
   const {
     instances,
     workspaces,
+    jobs,
+    refetchJobs,
     collapseAll,
     expandAll,
     setCollapseAll,
@@ -83,12 +88,15 @@ const TableWorkspace: FC<ITableWorkspaceProps> = ({ ...props }) => {
     {
       title: 'Template',
       key: 'template',
-      render: ({ prettyName, templates, name }: Workspace) => (
+      render: ({ prettyName, templates, name, jobQueue }: Workspace) => (
         <TableWorkspaceRow
           title={prettyName}
           id={name}
           templates={templates || []}
           expandRow={expandRow}
+          jobQueue={jobQueue}
+          jobs={jobs.filter(job => job.workspaceName === name)}
+          refetchJobs={refetchJobs}
         />
       ),
     },
