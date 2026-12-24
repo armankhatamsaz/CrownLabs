@@ -135,6 +135,17 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 		return r.reconcileTerminal(ctx, &crownJob)
 	}
 
+	// The label of the Workspace, by which its managers find the job, comes before any check, so that the refused jobs
+	// have it too. Tenants cannot update a CrownJob: once the Job exists, the label is only added if it is missing.
+	if crownJob.Status.RunFolder == "" || crownJob.Labels[forge.LabelWorkspaceKey] == "" {
+		if err = r.enforceWorkspaceLabel(ctx, &crownJob); kerrors.IsConflict(err) {
+			return ctrl.Result{RequeueAfter: requeueConflict}, nil
+		} else if err != nil {
+			log.Error(err, "failed to enforce the label of the workspace")
+			return ctrl.Result{}, err
+		}
+	}
+
 	// Defer the function to update the CrownJob status depending on what is observed below,
 	// and to record an event on every phase change. The patch is refused if the CrownJob changed meanwhile
 	// (e.g., canceled by the instance controller), so that a terminal phase is never overwritten.
@@ -198,6 +209,29 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 	crownJob.Status.RunFolder = forge.CrownJobRunFolder(crownJob.Name)
 
 	return r.observeJob(ctx, &crownJob, &job)
+}
+
+// enforceWorkspaceLabel sets the label of the Workspace on the given CrownJob, with a metadata patch that is refused if
+// the CrownJob changed since it was read. The Workspace is that of the Template of the Instance: a tenant can change the
+// labels of an Instance. The label is removed if there is no such Instance or Template: the job will be refused.
+func (r *Reconciler) enforceWorkspaceLabel(ctx context.Context, crownJob *clv1alpha2.CrownJob) error {
+	var instance clv1alpha2.Instance
+	var template clv1alpha2.Template
+	if found, err := r.read(ctx, client.ObjectKey{Namespace: crownJob.Namespace, Name: crownJob.Spec.Instance}, &instance); err != nil {
+		return err
+	} else if found {
+		if _, err := r.read(ctx, forge.NamespacedNameFromGenericRef(instance.Spec.Template), &template); err != nil {
+			return err
+		}
+	}
+
+	labels, updated := forge.CrownJobLabels(crownJob.Labels, &template)
+	if !updated {
+		return nil
+	}
+	original := crownJob.DeepCopy()
+	crownJob.Labels = labels
+	return r.Patch(ctx, crownJob, client.MergeFromWithOptions(original, client.MergeFromWithOptimisticLock{}))
 }
 
 // jobDeleted sets the final status of a CrownJob whose Job was deleted before it ended. If the CrownJob was waiting and

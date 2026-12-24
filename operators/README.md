@@ -843,7 +843,7 @@ The Job is forged in [crownjobs.go](pkg/forge/crownjobs.go), and the Kueue objec
 
 ### How a job runs
 
-1. The controller checks the CrownJob: its Instance (named by `spec.instance` and read in the namespace of the CrownJob, not being deleted), the Template (with a `job` section), the Workspace (with `jobOptions`), the Tenant (a user or manager of the Workspace), the args, `maxRunTime` and the resources. A failed check is final: `Failed`/`CannotStart`.
+1. The controller sets the label of the Workspace on the CrownJob (see [The jobs of a Workspace](#the-jobs-of-a-workspace)), then checks it: its Instance (named by `spec.instance` and read in the namespace of the CrownJob, not being deleted), the Template (with a `job` section), the Workspace (with `jobOptions`), the Tenant (a user or manager of the Workspace), the args, `maxRunTime` and the resources. A failed check is final: `Failed`/`CannotStart`.
 2. It waits, without creating anything, while the Deployment or the disk of the instance does not exist yet (`InstanceNotReady`), or while the ClusterQueue of the Workspace, or the priority class of its jobs, does not exist (`QueueNotReady`). It also waits while the Job of a deleted CrownJob with the same name still exists (`NameInUse`), e.g. after a `kubectl delete` and a `kubectl apply` of the same file; any other Job with that name gives `CannotStart`. A change of the instance's Deployment wakes up its waiting jobs. Jobs run only on a ReadWriteMany disk: a disk without that access mode gives `CannotStart` ("Jobs need a disk that can be shared (ReadWriteMany), but the disk of the instance … is ReadWriteOnce.").
 3. It adds the finalizer `crownlabs.polito.it/crownjobs` to the Instance, applies the LocalQueue `crownlabs-<workspace>` in the namespace and creates the Job, suspended. The Job copies the pod template of the Deployment of the instance: only the app container, with the chosen args (see below), after an init container that creates `runs/<name>` and the log helper, a native sidecar (see [Logs and retention](#logs-and-retention)). Each resource listed in the `job.resources` of the Template replaces the request and the limit of the instance, with the request equal to the limit; the resources not listed keep the values of the instance. Zero requests of extended resources (e.g., `nvidia.com/gpu: 0`, which the Template editor of the dashboard writes in an environment, or a Template lists in `job.resources` so that its jobs do not ask for it) are ignored: they are left out of the Job, and neither checked against the job queue nor mapped to a runtime class. Its pods carry an `activeDeadlineSeconds` equal to `maxRunTime` (the smaller of the values of the Template and of the Workspace, which the CrownJob can only lower), which the kubelet counts from the start of the pod: the time limit includes the job's set-up (mounting the disk, downloading the image). The Job names the LocalQueue and the WorkloadPriorityClass of its Workspace (see [Priority](#priority)).
 4. Kueue admits the Job when the job queue of the Workspace has room.
@@ -875,6 +875,17 @@ Of the `queueLimits` of a Workspace, the controllers apply `limits` (the quota o
 `message` is a sentence for the user, e.g. "Your job ended with exit code 3. The output is saved in runs/train-1/log.txt.". Each phase change is also an event of the CrownJob. A final status is written once, when the Job ends, and never changes: its message ends with a sentence about the log, read from the log helper of the pod that ran last: " The output is saved in runs/<name>/log.txt." if it ended with exit code 0, or else " The output could not be saved." (see [Logs and retention](#logs-and-retention)). `queuePosition` and `conditions` are not set yet.
 
 Known limits of the waiting reasons, fixed by the follow-up pull request on queue policies: the reason is read from the Kueue Workload of each job, so identical waiting jobs may read `InQueue` instead of `QuotaReached` (Kueue gives no condition to identical Workloads after the first); a reason may lag by up to 30 s, since the Workloads are not watched; and events are recorded on phase changes only, so a change from `InQueue` to `QuotaReached` has no event.
+
+### The jobs of a Workspace
+
+The CrownJobs are in the namespaces of their users. To find those of a Workspace, the controller sets the label `crownlabs.polito.it/workspace` on each one, with the Workspace of the Template of its Instance. The label is set before the checks, so that a job that is refused has it too. If the user set another value, it is corrected; if the Instance or its Template do not exist, it is removed.
+
+The managers of a Workspace see its jobs in the dashboard (Active, Managed, "Job queue"), and can cancel or delete them. With `kubectl`:
+
+```bash
+kubectl get crownjobs -A -l crownlabs.polito.it/workspace=<workspace>
+kubectl delete crownjob -n tenant-<user> <name>
+```
 
 ### Priority
 
@@ -945,7 +956,7 @@ Finished Jobs are deleted after `--crownjob-finished-job-ttl`, with their pods a
 
 ### Access control
 
-- The operator ClusterRole has a CrownJob section, rendered only when the controllers are enabled: the Jobs (including `delete`), the pods (`list`; `get` and `pods/log` are needed to create the Role of the log helpers), the events, the Deployments (read, and watched: `list` and `watch`) and disks (read), the ServiceAccount, Role and RoleBinding of the log helpers, and the Kueue objects (the ClusterQueues and the WorkloadPriorityClasses are created, patched, watched and deleted; the LocalQueues are created and patched). Its `crownjobs` rule is always rendered, since the operator binds `crownlabs-manage-instances`. The condition `QueueReady` is written through `workspaces/status` (`patch`), which the Workspace rule of the ClusterRole already grants.
+- The operator ClusterRole has a CrownJob section, rendered only when the controllers are enabled: the CrownJobs (`patch`, for the label of the Workspace), the Jobs (including `delete`), the pods (`list`; `get` and `pods/log` are needed to create the Role of the log helpers), the events, the Deployments (read, and watched: `list` and `watch`) and disks (read), the ServiceAccount, Role and RoleBinding of the log helpers, and the Kueue objects (the ClusterQueues and the WorkloadPriorityClasses are created, patched, watched and deleted; the LocalQueues are created and patched). Its `crownjobs` rule is always rendered, since the operator binds `crownlabs-manage-instances`. The condition `QueueReady` is written through `workspaces/status` (`patch`), which the Workspace rule of the ClusterRole already grants.
 - `crownlabs-manage-instances` lets tenants `get`, `list`, `watch`, `create`, `delete` and `deletecollection` CrownJobs; neither `update` nor `patch` (the `spec` is immutable), nor the `status`. Workspace managers get it in every namespace, as for instances. `crownlabs-view-instances` reads CrownJobs and their status.
 
 ### Operational notes

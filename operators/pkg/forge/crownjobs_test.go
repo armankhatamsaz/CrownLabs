@@ -18,6 +18,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"strings"
 	"time"
@@ -669,6 +670,31 @@ var _ = Describe("CrownJobs forging", func() {
 				expectCannotStart(err, "The instance has no persistent disk mounted in its container app.")
 			})
 		})
+	})
+
+	Describe("The forge.CrownJobLabels function", func() {
+		const label = "crownlabs.polito.it/workspace"
+
+		DescribeTable("Updating the label of the Workspace only",
+			func(workspace string, input, expected map[string]string, expectedUpdated bool) {
+				original := maps.Clone(input)
+				output, updated := forge.CrownJobLabels(input, &clv1alpha2.Template{
+					Spec: clv1alpha2.TemplateSpec{WorkspaceRef: clv1alpha2.GenericRef{Name: workspace}},
+				})
+				Expect(output).To(Equal(expected))
+				Expect(updated).To(Equal(expectedUpdated))
+				Expect(input).To(Equal(original), "the labels given in input are not modified")
+			},
+			Entry("no labels", workspaceName, nil, map[string]string{label: workspaceName}, true),
+			Entry("the label is right", workspaceName,
+				map[string]string{label: workspaceName, "user/key": "value"}, map[string]string{label: workspaceName, "user/key": "value"}, false),
+			Entry("the label names another workspace", workspaceName,
+				map[string]string{label: "another", "user/key": "value"}, map[string]string{label: workspaceName, "user/key": "value"}, true),
+			Entry("no workspace, and no label", "",
+				map[string]string{"user/key": "value"}, map[string]string{"user/key": "value"}, false),
+			Entry("no workspace, but a label", "",
+				map[string]string{label: "another", "user/key": "value"}, map[string]string{"user/key": "value"}, true),
+		)
 	})
 
 	Describe("The forge.CrownJobFinishedJobTTL function", func() {

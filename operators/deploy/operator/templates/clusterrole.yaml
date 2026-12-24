@@ -64,9 +64,10 @@ rules:
 # CrownJob controllers (--enable-crownjob). Each rule lists the verbs their code uses, even if a rule above grants
 # them too; the Instances (get, list, watch, and patch for the finalizer), Templates, Workspaces, Tenants and
 # Namespaces they read are covered by the rules above.
-# The status of the CrownJobs, written by the crownjob and crownjob-instance controllers.
+# The label of the Workspace on the CrownJobs, written by the crownjob controller, and their status, written by the
+# crownjob and crownjob-instance controllers.
 - apiGroups: ["crownlabs.polito.it"]
-  resources: ["crownjobs/status"]
+  resources: ["crownjobs", "crownjobs/status"]
   verbs: ["patch"]
 
 # The Jobs are owned by their CrownJob, and the ClusterQueues, WorkloadPriorityClasses and LocalQueues by their

@@ -249,6 +249,19 @@ func CrownJobPodFailurePolicy(appContainerName string) *batchv1.PodFailurePolicy
 	}
 }
 
+// CrownJobLabels receives in input the labels of a CrownJob and returns the updated set depending on the Template of its
+// Instance, along with a boolean value indicating whether an update should be performed. The label of the Workspace is
+// removed if the Template belongs to none.
+func CrownJobLabels(labels map[string]string, template *clv1alpha2.Template) (map[string]string, bool) {
+	labels = deepCopyLabels(labels)
+	if workspace := template.Spec.WorkspaceRef.Name; workspace != "" {
+		return labels, updateLabel(labels, LabelWorkspaceKey, workspace)
+	}
+	_, found := labels[LabelWorkspaceKey]
+	delete(labels, LabelWorkspaceKey)
+	return labels, found
+}
+
 // CrownJobPodLabels returns the labels of the pods of a job, starting from those of the pods of the instance:
 // every key "crownlabs.polito.it/<k>" becomes "job.crownlabs.polito.it/<k>", with the same value, so that the
 // Service of the instance never selects a job pod; the labels with the CrownJob and Workspace names are added.
