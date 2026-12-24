@@ -1,18 +1,13 @@
-import { Button, List, Popconfirm, Space, Tooltip, Typography } from 'antd';
-import { useContext, useState, type FC } from 'react';
-import { ErrorContext } from '../../../../errorHandling/ErrorContext';
-import { withApiMessage } from '../../../../errorHandling/utils';
-import {
-  CrownJobStatusPhase,
-  useDeleteCrownJobMutation,
-} from '../../../../generated-types';
+import { List, Space, Tooltip, Typography } from 'antd';
+import type { FC } from 'react';
+import { CrownJobStatusPhase } from '../../../../generated-types';
+import DeleteJobButton from './DeleteJobButton';
 import JobStatus from './JobStatus';
-import { isJobFinished, type CrownJob } from './jobsUtils';
+import type { CrownJob } from './jobsUtils';
 
 const { Text } = Typography;
 
 export interface IJobListProps {
-  tenantNamespace: string;
   jobs: CrownJob[];
   emptyText: string;
   onDeleted: () => Promise<unknown>;
@@ -22,22 +17,7 @@ const formatTime = (timestamp?: string | null) =>
   timestamp ? new Date(timestamp).toLocaleString() : '-';
 
 const JobList: FC<IJobListProps> = ({ ...props }) => {
-  const { tenantNamespace, jobs, emptyText, onDeleted } = props;
-  const { apolloErrorCatcher } = useContext(ErrorContext);
-  const [deleteCrownJob] = useDeleteCrownJobMutation({
-    onError: error => apolloErrorCatcher(withApiMessage(error)),
-  });
-  const [deleting, setDeleting] = useState<string | null>(null);
-
-  // Cancel and Delete both delete the CrownJob: a running job is stopped.
-  const remove = async (name: string) => {
-    setDeleting(name);
-    const result = await deleteCrownJob({
-      variables: { tenantNamespace, name },
-    });
-    if (!result.errors) await onDeleted().catch(() => null);
-    setDeleting(null);
-  };
+  const { jobs, emptyText, onDeleted } = props;
 
   return (
     <div className="max-h-96 overflow-y-auto">
@@ -49,8 +29,6 @@ const JobList: FC<IJobListProps> = ({ ...props }) => {
           const name = job.metadata?.name ?? '';
           const { phase, reason, message, queuePosition, deadline, runFolder } =
             job.status ?? {};
-          const finished = isJobFinished(job);
-          const beingDeleted = Boolean(job.metadata?.deletionTimestamp);
           return (
             <List.Item className="px-0 flex-nowrap">
               <div className="w-10 shrink-0 self-start">
@@ -64,32 +42,7 @@ const JobList: FC<IJobListProps> = ({ ...props }) => {
                       <Text type="secondary">{phase ?? 'Created'}</Text>
                     </Tooltip>
                   </Space>
-                  <Popconfirm
-                    title={finished ? 'Delete this job?' : 'Cancel this job?'}
-                    description={
-                      finished
-                        ? 'The files in its output folder stay on the disk of the instance.'
-                        : 'The job is stopped and deleted.'
-                    }
-                    okText={finished ? 'Delete' : 'Cancel the job'}
-                    cancelText={finished ? 'Keep it' : 'Keep it running'}
-                    disabled={beingDeleted}
-                    onConfirm={() => remove(name)}
-                  >
-                    <Button
-                      danger
-                      size="small"
-                      shape="round"
-                      disabled={beingDeleted}
-                      loading={deleting === name}
-                    >
-                      {beingDeleted
-                        ? 'Deleting'
-                        : finished
-                          ? 'Delete'
-                          : 'Cancel'}
-                    </Button>
-                  </Popconfirm>
+                  <DeleteJobButton job={job} onDeleted={onDeleted} />
                 </div>
                 {message && <Text>{message}</Text>}
                 {deadline && phase === CrownJobStatusPhase.Running && (

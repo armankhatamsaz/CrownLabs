@@ -2,13 +2,17 @@ import { useContext, useEffect, useMemo } from 'react';
 import { ErrorContext } from '../../../../errorHandling/ErrorContext';
 import { ErrorTypes } from '../../../../errorHandling/utils';
 import {
-  UpdateType,
   useCrownJobsQuery,
   type UpdatedCrownJobsSubscription,
 } from '../../../../generated-types';
 import { updatedCrownJobs } from '../../../../graphql-components/subscription';
 import type { Instance } from '../../../../utils';
-import { instanceJobs, isJobFinished, type CrownJob } from './jobsUtils';
+import {
+  instanceJobs,
+  isJobFinished,
+  updateJobs,
+  type CrownJob,
+} from './jobsUtils';
 
 const NO_JOBS: (CrownJob | null)[] = [];
 
@@ -32,44 +36,16 @@ export const useInstanceJobs = (instance: Instance, skip: boolean) => {
       variables: { tenantNamespace },
       onError: makeErrorCatcher(ErrorTypes.GenericError),
       updateQuery: (previous, { subscriptionData }) => {
-        const update = subscriptionData.data?.updatedCrownJob;
-        const crownJob = update?.crownJob;
-        const name = crownJob?.metadata?.name;
-        const crownJobList = previous.crownJobList;
-
-        if (!crownJobList || !crownJob || !name) return previous;
-
-        const matches = (item: CrownJob | null) =>
-          item?.metadata?.name === name;
-
-        if (update.updateType === UpdateType.Deleted) {
-          return {
-            ...previous,
-            crownJobList: {
-              ...crownJobList,
-              crownJobs: crownJobList.crownJobs.filter(item => !matches(item)),
-            },
-          };
-        }
-
-        if (
-          update.updateType !== UpdateType.Added &&
-          update.updateType !== UpdateType.Modified
-        ) {
-          return previous;
-        }
-
-        return {
-          ...previous,
-          crownJobList: {
-            ...crownJobList,
-            crownJobs: crownJobList.crownJobs.some(matches)
-              ? crownJobList.crownJobs.map(item =>
-                  matches(item) ? crownJob : item,
-                )
-              : [...crownJobList.crownJobs, crownJob],
-          },
-        };
+        const { crownJobList } = previous;
+        const { crownJob, updateType } =
+          subscriptionData.data?.updatedCrownJob ?? {};
+        if (!crownJobList || !crownJob) return previous;
+        const crownJobs = updateJobs(
+          crownJobList.crownJobs,
+          crownJob,
+          updateType,
+        );
+        return { ...previous, crownJobList: { ...crownJobList, crownJobs } };
       },
     });
 

@@ -1,8 +1,10 @@
 import {
   CrownJobStatusPhase,
   EnvironmentType,
+  UpdateType,
   type CrownJobsQuery,
 } from '../../../../generated-types';
+import { matchK8sObject, replaceK8sObject } from '../../../../k8sUtils';
 import { WorkspaceRole, type Instance } from '../../../../utils';
 import { timeoutMinutes } from '../../../../utils/timeouts';
 
@@ -10,6 +12,23 @@ import { timeoutMinutes } from '../../../../utils/timeouts';
 export type CrownJob = NonNullable<
   NonNullable<CrownJobsQuery['crownJobList']>['crownJobs'][number]
 >;
+
+/**
+ * The jobs after an update of a CrownJob subscription. The first one of a job
+ * may be Modified: with a label selector, when the operator sets the label.
+ */
+export const updateJobs = <T extends CrownJob>(
+  jobs: (T | null)[],
+  job: T,
+  updateType?: UpdateType | null,
+): (T | null)[] => {
+  if (updateType === UpdateType.Deleted) {
+    return jobs.filter(matchK8sObject(job, true));
+  }
+  return jobs.some(matchK8sObject(job))
+    ? jobs.map(replaceK8sObject(job))
+    : [...jobs, job];
+};
 
 /**
  * Whether the row of an instance offers jobs: only in the user's own view
@@ -41,18 +60,22 @@ export const isJobFinished = (job: CrownJob): boolean =>
 const createdAt = (job: CrownJob): number =>
   new Date(job.metadata?.creationTimestamp ?? 0).getTime();
 
+/** The jobs from the newest to the oldest. */
+export const newestFirst = <T extends CrownJob>(jobs: readonly T[]): T[] =>
+  [...jobs].sort(
+    (a, b) =>
+      createdAt(b) - createdAt(a) ||
+      (a.metadata?.name ?? '').localeCompare(b.metadata?.name ?? ''),
+  );
+
 /** The jobs of an instance (spec.instance), the newest first. */
 export const instanceJobs = (
   jobs: readonly (CrownJob | null)[],
   instanceName: string,
 ): CrownJob[] =>
-  jobs
-    .filter((job): job is CrownJob => job?.spec?.instance === instanceName)
-    .sort(
-      (a, b) =>
-        createdAt(b) - createdAt(a) ||
-        (a.metadata?.name ?? '').localeCompare(b.metadata?.name ?? ''),
-    );
+  newestFirst(
+    jobs.filter((job): job is CrownJob => job?.spec?.instance === instanceName),
+  );
 
 const queueRank = (job: CrownJob): number =>
   job.status?.queuePosition ??
@@ -64,9 +87,12 @@ const queueRank = (job: CrownJob): number =>
 /**
  * The active jobs in the order of the queue: first those that have left it,
  * then the waiting ones by position, last those whose position is not known.
+ * The oldest is first among equals.
  */
-export const inQueueOrder = (jobs: readonly CrownJob[]): CrownJob[] =>
-  [...jobs].sort((a, b) => queueRank(a) - queueRank(b));
+export const inQueueOrder = <T extends CrownJob>(jobs: readonly T[]): T[] =>
+  [...jobs].sort(
+    (a, b) => queueRank(a) - queueRank(b) || createdAt(a) - createdAt(b),
+  );
 
 /**
  * The time limit of the jobs of a Template, as the operator applies it: the

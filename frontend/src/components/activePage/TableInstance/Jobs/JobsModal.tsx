@@ -62,7 +62,6 @@ const JobsModal: FC<IJobsModalProps> = ({ ...props }) => {
             New job
           </Button>
           <JobList
-            tenantNamespace={instance.tenantNamespace}
             jobs={active}
             emptyText={
               finished.length > 0
@@ -80,7 +79,6 @@ const JobsModal: FC<IJobsModalProps> = ({ ...props }) => {
                   label: `Finished jobs (${finished.length})`,
                   children: (
                     <JobList
-                      tenantNamespace={instance.tenantNamespace}
                       jobs={finished}
                       emptyText="No finished jobs"
                       onDeleted={refetch}
